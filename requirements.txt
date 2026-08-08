@@ -1,6 +1,21 @@
-MetaTrader5>=5.0.45
-polars>=1.0
-yfinance>=0.2.40
-pandas>=2.0
+# ── Motor de Alpha Nasdaq-100: dependencias ────────────────────────────────
+# Instalar:  pip install -r requirements.txt
+
+# Procesamiento
+polars>=1.39
 numpy>=1.26
+pandas>=2.0
+scipy>=1.11
+
+# Minería de reglas (FP-Growth) y selección de features (MI)
+mlxtend>=0.23
+scikit-learn>=1.3
+
+# Ingesta de datos
+MetaTrader5>=5.0.45
+yfinance>=0.2.40
 tzdata
+
+# Comité LLM y utilidades
+requests>=2.31
+python-dotenv>=1.0

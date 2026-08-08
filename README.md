@@ -116,8 +116,36 @@ TP = 2×|SL|, vertical = cierre del RTH si el consecuente es de sesión completa
 ### Instalación
 ```bash
 pip install -r requirements.txt
-# Copiar .env con las claves (OPENAI_API_KEY para el comité LLM, MCP_TOKEN para MCP)
+# Copiar .env.example a .env y completar con las claves reales
+copy .env.example .env
 ```
+
+### Instalación en otra PC (reproducción del análisis)
+El repo incluye los datos y el código; para reproducir la cascada en una
+máquina nueva:
+
+```bash
+git clone https://github.com/nicots85/patrones.nasdaq.git
+cd patrones.nasdaq
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# Linux/macOS:
+# source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env        # completar OPENAI_API_KEY real
+python regime_encoder.py --bench    # verificar núcleo < 5s
+python rule_miner.py --iterations 100000
+python llm_risk_committee.py --backend openai
+python oos_backtester.py
+```
+
+> **Notas para otra PC:**
+> - `OPENAI_API_KEY` es necesaria para el comité LLM; sin ella usar `--backend offline`.
+> - La **ingesta en vivo** (MT5/MCP) no es portable: requiere la terminal MT5 con
+>   el servidor MCP local (`127.0.0.1:22346`) y los símbolos del broker.
+> - Los parquet del repo son un snapshot; para datos frescos hay que re-correr
+>   la ingesta en la máquina con MT5 y volver a subir.
 
 ### Cascada completa
 ```bash
