@@ -82,6 +82,7 @@ log = logging.getLogger("live_sentinel")
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_CATALOG = BASE_DIR / "data" / "reports" / "final_edge_catalog.json"
 DEFAULT_FUSED = BASE_DIR / "data" / "fused" / "nasdaq_m1_macro_fused.parquet"
+DEFAULT_SEQUENCES = BASE_DIR / "data" / "processed" / "nasdaq_multi_model_sequences.parquet"
 DEFAULT_LOGS = BASE_DIR / "data" / "logs" / "sentinel.log"
 SIGNAL_FILENAME = "orden_ejecucion.json"
 
@@ -210,14 +211,65 @@ class MT5MarketData:
 
 
 class LiveTokenEngine:
-    """Recalcula los tokens del día con la lógica de regime_encoder."""
+    """Recalcula los tokens del día con la lógica de regime_encoder.
 
-    def __init__(self, fused_path: Path = DEFAULT_FUSED, window: int = BASELINE_WINDOW) -> None:
+    V8 (training-serving skew fix): el catálogo consolidado exige los tokens
+    'macro_gex' (GEX diario previo) y 'rth_box_breakout' (caja overnight), que
+    la versión V6 no generaba. Este motor ahora:
+      1. Inyecta el ÚLTIMO ESTADO CONOCIDO de los tokens persistentes
+         (macro_gex / macro_dix / rth_whale_activity / l2_obi_regime) leídos
+         del 'nasdaq_multi_model_sequences.parquet' (última sesión), replicando
+         la semántica "estado del día previo a la señal".
+      2. Calcula la caja overnight EN VIVO desde MT5 M5
+         ('_calculate_live_box') para el token 'rth_box_breakout'.
+      3. Emite el diccionario de tokens con las llaves EXACTAS que espera el
+         catálogo (prefijos 'model_a_/b_/c_'), replicando la lógica de matching
+         de 'oos_backtester.py' / 'Sentinel.run_once'.
+    """
+
+    # Columnas compartidas que 'RegimeModel.encode' (V8) consume del frame wide.
+    # Nota: _gex_token()/_dix_token() leen 'gex_regime'/'dix_regime'; el resto
+    # son passthrough. El estado persistido del sequences guarda esos nombres.
+    PERSISTED_TOKENS = (
+        "gex_regime", "dix_regime", "rth_whale_activity", "rth_whale_macro_m15",
+        "l2_obi_regime", "rth_div_cvd", "rth_tick_accel",
+    )
+
+    def __init__(
+        self,
+        fused_path: Path = DEFAULT_FUSED,
+        window: int = BASELINE_WINDOW,
+        sequences_path: Path = DEFAULT_SEQUENCES,
+        symbol: Optional[str] = None,
+    ) -> None:
         self.fused_path = Path(fused_path)
+        self.sequences_path = Path(sequences_path)
         self.window = window
         self.models = [ModelA(), ModelB(), ModelC()]
+        self.symbol = symbol
         self._baseline: Optional[dict[str, tuple[Optional[float], Optional[float]]]] = None
+        self._last_state: dict[str, str] = self._load_last_state()
 
+    # ------------------------------------------------------------------ estado
+    def _load_last_state(self) -> dict[str, str]:
+        """Último estado conocido de los tokens persistentes (última sesión IS)."""
+        state: dict[str, str] = {}
+        if not self.sequences_path.exists():
+            log.warning("V8: sequences %s no existe; estado persistido vacío.", self.sequences_path)
+            return state
+        df = pl.read_parquet(self.sequences_path).sort("fecha")
+        if df.is_empty():
+            return state
+        last = df.tail(1)
+        for token in self.PERSISTED_TOKENS:
+            if token in last.columns:
+                value = last[token].item()
+                state[token] = value if value is not None else ""
+        log.info("V8: último estado persistido (sesión %s): %s",
+                 last["fecha"].item(), {k: v for k, v in state.items() if v})
+        return state
+
+    # ------------------------------------------------------------------ baseline
     def _historical_wide(self) -> pl.DataFrame:
         fused = pl.read_parquet(self.fused_path)
         frag = SessionFragmenter().fragment(fused).filter(pl.col("block").is_not_null())
@@ -283,7 +335,62 @@ class LiveTokenEngine:
             out[f"tr_{block}"] = float(row["tr"]) if row["tr"] is not None and np.isfinite(row["tr"]) else float("nan")
         return out
 
-    def build_tokens(self, bars: pl.DataFrame, session_date: Optional[dt.date] = None) -> dict[str, str]:
+    def _calculate_live_box(self, current_time: Optional[dt.datetime] = None) -> str:
+        """Caja overnight en vivo desde MT5 M5 (18:00 ET previo → 09:30 ET hoy).
+
+        Si 'current_time' está dentro del RTH (09:30-16:00 ET), descarga las
+        velas M5 desde las 18:00 ET del día anterior hasta las 09:30 ET de hoy,
+        extrae el máximo/mínimo de la caja overnight y evalúa el cierre de la
+        vela M5 recién cerrada contra esos niveles:
+            close > overnight_high → RUPTURA_ALCISTA
+            close < overnight_low  → RUPTURA_BAJISTA
+            resto                   → DENTRO_DE_CAJA
+        Fuera del RTH devuelve 'DENTRO_DE_CAJA' (sin señal).
+        """
+        now = current_time or dt.datetime.now(TZ_ET)
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=TZ_ET)
+        now_et = now.astimezone(TZ_ET)
+        hour = now_et.hour + now_et.minute / 60.0
+        if not (RTH_OPEN_MINUTES / 60.0 <= hour < RTH_CLOSE_MINUTES / 60.0):
+            log.info("V8 box: fuera del RTH (%.2f ET); token=DENTRO_DE_CAJA.", hour)
+            return "DENTRO_DE_CAJA"
+        session = (now_et + dt.timedelta(hours=6)).date()
+        start_et = dt.datetime.combine(session - dt.timedelta(days=1), dt.time(18, 0), tzinfo=TZ_ET)
+        end_et = dt.datetime.combine(session, dt.time(9, 30), tzinfo=TZ_ET)
+        start_utc = start_et.astimezone(TZ_UTC).replace(tzinfo=None)
+        end_utc = end_et.astimezone(TZ_UTC).replace(tzinfo=None)
+        rec = mt5.copy_rates_range(self.symbol, mt5.TIMEFRAME_M5, start_utc, end_utc)
+        if rec is None or len(rec) == 0:
+            log.warning("V8 box: sin velas M5 overnight para %s; token=DENTRO_DE_CAJA.", session)
+            return "DENTRO_DE_CAJA"
+        df = pl.DataFrame({"high": rec["high"], "low": rec["low"], "close": rec["close"]})
+        overnight_high = float(df["high"].max())
+        overnight_low = float(df["low"].min())
+        last_close = float(df["close"].last())
+        if last_close > overnight_high:
+            token = "RUPTURA_ALCISTA"
+        elif last_close < overnight_low:
+            token = "RUPTURA_BAJISTA"
+        else:
+            token = "DENTRO_DE_CAJA"
+        log.info("V8 box: overnight [%.2f, %.2f] close %.2f → %s",
+                 overnight_low, overnight_high, last_close, token)
+        return token
+
+    def encode_live(
+        self,
+        bars: pl.DataFrame,
+        session_date: Optional[dt.date] = None,
+        current_time: Optional[dt.datetime] = None,
+    ) -> dict[str, str]:
+        """Emite el diccionario de tokens con las llaves que espera el catálogo.
+
+        Replica la lógica de 'Sentinel.run_once': construye el frame de 1 fila
+        con TODAS las columnas que 'RegimeModel.encode' (V8) consume, inyecta el
+        estado persistido (macro_gex/macro_dix/whale/L2) y calcula la caja
+        overnight en vivo. Devuelve llaves 'model_a_macro_gex', etc.
+        """
         base = self.baseline()
         today = self._today_metrics(bars, session_date)
         cols: dict[str, float] = {}
@@ -297,13 +404,22 @@ class LiveTokenEngine:
                     cols[f"{zname}_{block}"] = (today.get(key, float("nan")) - mu) / sd
             cols[f"ker_{block}"] = today.get(f"ker_{block}", float("nan"))
 
-        row = pl.DataFrame({name: [v] for name, v in cols.items()})
+        # V8: estado persistido (GEX/DIX/whale/L2) del día previo + caja en vivo.
+        live_box = self._calculate_live_box(current_time)
+        cols["rth_box_breakout"] = float("nan")  # placeholder, se reemplaza abajo
+        row_map: dict[str, float | str] = {k: (v if not np.isfinite(v) else float(v)) for k, v in cols.items()}
+        for token in self.PERSISTED_TOKENS:
+            row_map[token] = self._last_state.get(token, "")
+        row_map["rth_box_breakout"] = live_box
+
+        row = pl.DataFrame({name: [value] for name, value in row_map.items()})
         tokens: dict[str, str] = {}
         for model in self.models:
             encoded = model.encode(row)
             for col in encoded.columns:
                 value = encoded[col].item()
                 tokens[col] = value if value is not None else ""
+        log.info("V8 tokens en vivo: %s", {k: v for k, v in tokens.items() if v})
         return tokens
 
 
@@ -363,17 +479,18 @@ class Sentinel:
         self,
         catalog_path: Path = DEFAULT_CATALOG,
         fused_path: Path = DEFAULT_FUSED,
+        sequences_path: Path = DEFAULT_SEQUENCES,
         log_path: Path = DEFAULT_LOGS,
         symbol: Optional[str] = None,
         window: int = BASELINE_WINDOW,
         drop_dir: Optional[Path] = None,
     ) -> None:
         self.catalog = RuleCatalog(catalog_path)
-        self.tokens = LiveTokenEngine(fused_path, window)
         self.market = MT5MarketData(symbol)
         self.symbol = self.market.symbol
         self.drop_dir = Path(drop_dir) if drop_dir else self.market.data_path
         self.writer = SignalWriter(self.drop_dir)
+        self.tokens = LiveTokenEngine(fused_path, window, sequences_path, symbol=self.symbol)
         self._last_signal_key: Optional[tuple] = None
 
     def _select_signal_rule(self, matches: list[dict]) -> dict:
@@ -387,7 +504,7 @@ class Sentinel:
             log.warning("Sin velas M1 para la sesión %s; se omite.", session)
             return []
 
-        tokens = self.tokens.build_tokens(bars, session)
+        tokens = self.tokens.encode_live(bars, session, current_time=dt.datetime.now(TZ_ET))
         log.info("Tokens en vivo: %s", {k: v for k, v in tokens.items() if v})
 
         matches = []
@@ -462,6 +579,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Sentinel de monitoreo en vivo 24/5.")
     parser.add_argument("--catalog", default=str(DEFAULT_CATALOG))
     parser.add_argument("--fused", default=str(DEFAULT_FUSED))
+    parser.add_argument("--sequences", default=str(DEFAULT_SEQUENCES))
     parser.add_argument("--log", default=str(DEFAULT_LOGS))
     parser.add_argument("--symbol", default=None)
     parser.add_argument("--window", type=int, default=BASELINE_WINDOW)
@@ -483,6 +601,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     sentinel = Sentinel(
         catalog_path=args.catalog,
         fused_path=args.fused,
+        sequences_path=args.sequences,
         symbol=args.symbol,
         window=args.window,
         drop_dir=args.drop_dir,
