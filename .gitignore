@@ -1,0 +1,28 @@
+# ── Secretos (NUNCA subir) ────────────────────────────────────────────────
+.env
+
+# ── Python ─────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ── Logs y procesos ────────────────────────────────────────────────────────
+data/logs/
+*.log
+*.err
+*.pid
+
+# ── Backups redundantes / artefactos intermedios ───────────────────────────
+data/backup_pre_v2/
+data/raw/nasdaq_real_pre_mcp.parquet
+data/raw/_l2_test.*
+data/raw/_l2_obi_test.*
+data/raw/_l2_mbp10.*
+
+# ── IDE / SO ───────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

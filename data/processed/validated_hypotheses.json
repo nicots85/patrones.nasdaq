@@ -1,0 +1,231 @@
+{
+  "metadatos": {
+    "input": "C:\\Users\\Usuario\\Desktop\\patrones nasdaq\\data\\processed\\nasdaq_multi_model_sequences.parquet",
+    "oos_lock": "C:\\Users\\Usuario\\Desktop\\patrones nasdaq\\data\\processed\\oos_locked.parquet",
+    "min_support": 0.05,
+    "min_confidence": 0.65,
+    "dedup_improvement": 0.1,
+    "min_item_support": 0.12,
+    "mc_iteraciones": 100000,
+    "metodo_ajuste": "fdr_bh",
+    "alpha_fdr": 0.05,
+    "min_mi": 0.025,
+    "n_candidatos_por_modelo": {
+      "a": 46,
+      "b": 9,
+      "c": 21
+    },
+    "n_reglas_supervivientes": 3
+  },
+  "mi_ranking_por_modelo": {
+    "a": [
+      {
+        "feature": "model_a_rth_box_breakout",
+        "mutual_info": 0.119314
+      },
+      {
+        "feature": "model_a_asia_vol",
+        "mutual_info": 0.034353
+      },
+      {
+        "feature": "model_a_eur_vol",
+        "mutual_info": 0.033469
+      },
+      {
+        "feature": "model_a_pre_vol",
+        "mutual_info": 0.033348
+      },
+      {
+        "feature": "model_a_macro_gex",
+        "mutual_info": 0.033161
+      },
+      {
+        "feature": "model_a_rth_div_cvd",
+        "mutual_info": 0.02593
+      },
+      {
+        "feature": "model_a_eur_dir",
+        "mutual_info": 0.021941
+      },
+      {
+        "feature": "model_a_rth_tick_accel",
+        "mutual_info": 0.010135
+      },
+      {
+        "feature": "model_a_l2_obi_regime",
+        "mutual_info": 0.004443
+      },
+      {
+        "feature": "model_a_macro_dix",
+        "mutual_info": 0.004327
+      },
+      {
+        "feature": "model_a_rth_whale_activity",
+        "mutual_info": 0.00196
+      },
+      {
+        "feature": "model_a_rth_whale_macro_m15",
+        "mutual_info": 0.000257
+      }
+    ],
+    "b": [
+      {
+        "feature": "model_b_rth_box_breakout",
+        "mutual_info": 0.119314
+      },
+      {
+        "feature": "model_b_pre_vol",
+        "mutual_info": 0.039653
+      },
+      {
+        "feature": "model_b_eur_vol",
+        "mutual_info": 0.037893
+      },
+      {
+        "feature": "model_b_macro_gex",
+        "mutual_info": 0.033161
+      },
+      {
+        "feature": "model_b_rth_div_cvd",
+        "mutual_info": 0.02593
+      },
+      {
+        "feature": "model_b_asia_vol",
+        "mutual_info": 0.023814
+      },
+      {
+        "feature": "model_b_rth_tick_accel",
+        "mutual_info": 0.010135
+      },
+      {
+        "feature": "model_b_eur_dir",
+        "mutual_info": 0.009632
+      },
+      {
+        "feature": "model_b_l2_obi_regime",
+        "mutual_info": 0.004443
+      },
+      {
+        "feature": "model_b_macro_dix",
+        "mutual_info": 0.004327
+      },
+      {
+        "feature": "model_b_rth_whale_activity",
+        "mutual_info": 0.00196
+      },
+      {
+        "feature": "model_b_rth_whale_macro_m15",
+        "mutual_info": 0.000257
+      }
+    ],
+    "c": [
+      {
+        "feature": "model_c_rth_box_breakout",
+        "mutual_info": 0.119314
+      },
+      {
+        "feature": "model_c_macro_gex",
+        "mutual_info": 0.033161
+      },
+      {
+        "feature": "model_c_eur_vol",
+        "mutual_info": 0.028287
+      },
+      {
+        "feature": "model_c_pre_vol",
+        "mutual_info": 0.027443
+      },
+      {
+        "feature": "model_c_rth_div_cvd",
+        "mutual_info": 0.02593
+      },
+      {
+        "feature": "model_c_asia_vol",
+        "mutual_info": 0.012561
+      },
+      {
+        "feature": "model_c_rth_tick_accel",
+        "mutual_info": 0.010135
+      },
+      {
+        "feature": "model_c_eur_dir",
+        "mutual_info": 0.009912
+      },
+      {
+        "feature": "model_c_l2_obi_regime",
+        "mutual_info": 0.004443
+      },
+      {
+        "feature": "model_c_macro_dix",
+        "mutual_info": 0.004327
+      },
+      {
+        "feature": "model_c_rth_whale_activity",
+        "mutual_info": 0.00196
+      },
+      {
+        "feature": "model_c_rth_whale_macro_m15",
+        "mutual_info": 0.000257
+      }
+    ]
+  },
+  "hipotesis_validadas": [
+    {
+      "rule_id": "R_A_045",
+      "modelo": "a",
+      "antecedente_secuencia": [
+        "model_a_macro_gex=GAMMA_NEGATIVA",
+        "model_a_rth_box_breakout=RUPTURA_ALCISTA"
+      ],
+      "consecuente": [
+        "RTH_ALCISTA_FUERTE"
+      ],
+      "ocurrencias": 28,
+      "soporte": 0.0586,
+      "confianza": 0.6786,
+      "win_rate_esperado": 0.8571,
+      "retorno_medio_trade": 0.009244,
+      "p_value_bruto_mc": 1e-05,
+      "p_value_fdr_bh": 0.00046,
+      "p_value_ttest_referencia": 0.060142
+    },
+    {
+      "rule_id": "R_B_008",
+      "modelo": "b",
+      "antecedente_secuencia": [
+        "model_b_macro_gex=GAMMA_NEGATIVA",
+        "model_b_rth_box_breakout=RUPTURA_ALCISTA"
+      ],
+      "consecuente": [
+        "RTH_ALCISTA_FUERTE"
+      ],
+      "ocurrencias": 28,
+      "soporte": 0.0586,
+      "confianza": 0.6786,
+      "win_rate_esperado": 0.8571,
+      "retorno_medio_trade": 0.009244,
+      "p_value_bruto_mc": 1e-05,
+      "p_value_fdr_bh": 9e-05,
+      "p_value_ttest_referencia": 0.060142
+    },
+    {
+      "rule_id": "R_C_020",
+      "modelo": "c",
+      "antecedente_secuencia": [
+        "model_c_macro_gex=GAMMA_NEGATIVA",
+        "model_c_rth_box_breakout=RUPTURA_ALCISTA"
+      ],
+      "consecuente": [
+        "RTH_ALCISTA_FUERTE"
+      ],
+      "ocurrencias": 28,
+      "soporte": 0.0586,
+      "confianza": 0.6786,
+      "win_rate_esperado": 0.8571,
+      "retorno_medio_trade": 0.009244,
+      "p_value_bruto_mc": 1e-05,
+      "p_value_fdr_bh": 0.00021,
+      "p_value_ttest_referencia": 0.060142
+    }
+  ]
+}

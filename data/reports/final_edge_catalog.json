@@ -1,0 +1,65 @@
+{
+  "metadatos": {
+    "fuente": "C:\\Users\\Usuario\\Desktop\\patrones nasdaq\\data\\processed\\execution_ready_hypotheses.json",
+    "n_señales_consolidadas": 1,
+    "n_evaluadas": 1,
+    "metodo_barreras": "ATR(14) M5 pre-señal por evento; SL=1.5×ATR, TP=2×|SL|, sin std_IS"
+  },
+  "reglas_certezas": [
+    {
+      "rule_id": "R_A_045",
+      "rule_ids_convergentes": [
+        "R_A_045",
+        "R_B_008",
+        "R_C_020"
+      ],
+      "modelos_convergentes": [
+        "a",
+        "b",
+        "c"
+      ],
+      "firma_logica": [
+        [
+          "macro_gex=GAMMA_NEGATIVA",
+          "rth_box_breakout=RUPTURA_ALCISTA"
+        ],
+        [
+          "RTH_ALCISTA_FUERTE"
+        ]
+      ],
+      "antecedente_secuencia": [
+        "model_a_macro_gex=GAMMA_NEGATIVA",
+        "model_a_rth_box_breakout=RUPTURA_ALCISTA"
+      ],
+      "consecuente": [
+        "RTH_ALCISTA_FUERTE"
+      ],
+      "triple_barrera": {
+        "metodo_stop": {
+          "fuente": "1.5 × ATR_RTH_M5",
+          "atr_rth_x": 1.5,
+          "atr_rth_ret": 0.001691,
+          "std_ret_is": 0.026314,
+          "stop_aplicado": "ATR RTH M5 estructural (sin std_IS)"
+        },
+        "vertical_mode": "SESSION_END",
+        "barrera_vertical_min": 390
+      },
+      "barreras_por_evento": {
+        "sl": "1.5 × ATR(14) M5 pre-señal",
+        "tp": "2 × |sl|",
+        "vertical": "SESSION_END"
+      },
+      "causas_cierre": "STOP=2, TAKE_PROFIT=10 (n=12)",
+      "win_rate_oos": 0.8333333333333334,
+      "sharpe_empirico": 17.024797295049343,
+      "dictamen_comite": {
+        "verdict": "APPROVED",
+        "justificacion": "La confluencia de GAMMA_NEGATIVA con ruptura alcista de rango tiene justificación institucional: un entorno de gamma negativa implica que los creadores de mercado/hedgers de opciones deben comprar el subyacente cuando el precio sube para cubrir su posición corta de gamma. Esto genera un mecanismo de retroalimentación positiva legítimo que puede amplificar una ruptura alcista y sostener el movimiento en la sesión RTH. Las métricas estadísticas son sólidas aunque provienen de muestra in-sample.",
+        "mecanismo": "Con GEX negativa, los dealers están cortos de gamma; ante una ruptura al alza deben recomprar futuros para mantener delta neutral. Ese flujo de cobertura forzado se suma al short covering especulativo y a la entrada de momentum, convirtiendo la ruptura del box en un movimiento direccional fuerte y persistente durante RTH.",
+        "riesgos": "Alta fragilidad ante fallos de la ruptura: si el precio revierte, la cobertura gamma inversa puede acelerar la caída. Riesgo de slippage ilíquido, gaps, cambios repentinos en posicionamiento de opciones o volatilidad, y posible sobreajuste in-sample; requiere validación out-of-sample y monitoreo de régimen.",
+        "respuesta_cruda": "{\"verdict\": \"APPROVED\", \"justificacion\": \"La confluencia de GAMMA_NEGATIVA con ruptura alcista de rango tiene justificación institucional: un entorno de gamma negativa implica que los creadores de mercado/hedgers de opciones deben comprar el subyacente cuando el precio sube para cubrir su posición corta de gamma. Esto genera un mecanismo de retroalimentación positiva legítimo que puede amplificar una ruptura alcista y sostener el movimiento en la sesión RTH. Las métricas estadísticas son sólidas aunque provienen de muestra in-sample.\", \"mecanismo\": \"Con GEX negativa, los dealers están cortos de gamma; ante una ruptura al alza deben recomprar futuros para mantener delta neutral. Ese flujo de cobertura forzado se suma al short covering especulativo y a la entrada de momentum, convirtiendo la ruptura del box en un movimiento direccional fuerte y persistente durante RTH.\", \"riesgos\": \"Alta fragilidad ante fallos de la ruptura: si el precio revierte, la cobertura gamma inversa puede acelera"
+      }
+    }
+  ]
+}

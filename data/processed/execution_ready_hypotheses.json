@@ -1,0 +1,191 @@
+{
+  "metadatos": {
+    "fuente": "C:\\Users\\Usuario\\Desktop\\patrones nasdaq\\data\\processed\\validated_hypotheses.json",
+    "auditor": "openai_compat:deepseek-v4-flash",
+    "parametros_triple_barrera": {
+      "is_fraction": 0.7,
+      "stop_atr_x": 1.5,
+      "empirical_stop_fraction": 0.001,
+      "tp_multiplier": 2.0,
+      "barrera_vertical_min": [
+        45,
+        120
+      ],
+      "vertical_mode": "SESSION_END si consecuente RTH_*_FUERTE; si no, MINUTES"
+    },
+    "conteos": {
+      "total": 3,
+      "approved": 3,
+      "rejected_by_committee": 0,
+      "audit_failed": 0
+    },
+    "regla_de_oro": "Sin stops en breakeven por recorrido del precio; stop = X_atr × ATR_RTH_M5 (estructural, sin std_IS), TP = 2×|stop|, y barrera vertical = cierre del RTH si el consecuente es de sesión completa (SESSION_END), o ventana 45-120 min si no."
+  },
+  "hipotesis_para_ejecucion": [
+    {
+      "rule_id": "R_A_045",
+      "modelo": "a",
+      "antecedente_secuencia": [
+        "model_a_macro_gex=GAMMA_NEGATIVA",
+        "model_a_rth_box_breakout=RUPTURA_ALCISTA"
+      ],
+      "consecuente": [
+        "RTH_ALCISTA_FUERTE"
+      ],
+      "ocurrencias": 28,
+      "soporte": 0.0586,
+      "confianza": 0.6786,
+      "win_rate_esperado": 0.8571,
+      "retorno_medio_trade": 0.009244,
+      "p_value_bruto_mc": 1e-05,
+      "p_value_fdr_bh": 0.00046,
+      "p_value_ttest_referencia": 0.060142,
+      "dictamen_comite": {
+        "verdict": "APPROVED",
+        "justificacion": "La confluencia de GAMMA_NEGATIVA con ruptura alcista de rango tiene justificación institucional: un entorno de gamma negativa implica que los creadores de mercado/hedgers de opciones deben comprar el subyacente cuando el precio sube para cubrir su posición corta de gamma. Esto genera un mecanismo de retroalimentación positiva legítimo que puede amplificar una ruptura alcista y sostener el movimiento en la sesión RTH. Las métricas estadísticas son sólidas aunque provienen de muestra in-sample.",
+        "mecanismo": "Con GEX negativa, los dealers están cortos de gamma; ante una ruptura al alza deben recomprar futuros para mantener delta neutral. Ese flujo de cobertura forzado se suma al short covering especulativo y a la entrada de momentum, convirtiendo la ruptura del box en un movimiento direccional fuerte y persistente durante RTH.",
+        "riesgos": "Alta fragilidad ante fallos de la ruptura: si el precio revierte, la cobertura gamma inversa puede acelerar la caída. Riesgo de slippage ilíquido, gaps, cambios repentinos en posicionamiento de opciones o volatilidad, y posible sobreajuste in-sample; requiere validación out-of-sample y monitoreo de régimen.",
+        "respuesta_cruda": "{\"verdict\": \"APPROVED\", \"justificacion\": \"La confluencia de GAMMA_NEGATIVA con ruptura alcista de rango tiene justificación institucional: un entorno de gamma negativa implica que los creadores de mercado/hedgers de opciones deben comprar el subyacente cuando el precio sube para cubrir su posición corta de gamma. Esto genera un mecanismo de retroalimentación positiva legítimo que puede amplificar una ruptura alcista y sostener el movimiento en la sesión RTH. Las métricas estadísticas son sólidas aunque provienen de muestra in-sample.\", \"mecanismo\": \"Con GEX negativa, los dealers están cortos de gamma; ante una ruptura al alza deben recomprar futuros para mantener delta neutral. Ese flujo de cobertura forzado se suma al short covering especulativo y a la entrada de momentum, convirtiendo la ruptura del box en un movimiento direccional fuerte y persistente durante RTH.\", \"riesgos\": \"Alta fragilidad ante fallos de la ruptura: si el precio revierte, la cobertura gamma inversa puede acelera"
+      },
+      "triple_barrera": {
+        "unidades": "retorno (fracción) y puntos del subyacente",
+        "entry": "apertura del bloque RTH (09:30-16:00 US/Eastern)",
+        "precio_referencia": 29374.68,
+        "stop_loss_ret": -0.002537,
+        "stop_loss_puntos": -74.53,
+        "metodo_stop": {
+          "fuente": "1.5 × ATR_RTH_M5",
+          "atr_rth_x": 1.5,
+          "atr_rth_ret": 0.001691,
+          "std_ret_is": 0.026314,
+          "stop_aplicado": "ATR RTH M5 estructural (sin std_IS)"
+        },
+        "take_profit_ret": 0.005074,
+        "take_profit_puntos": 149.06,
+        "metodo_tp": {
+          "multiplicador_stop": 2.0,
+          "payoff_real": 2.0
+        },
+        "vertical_mode": "SESSION_END",
+        "barrera_vertical_min": 390,
+        "fundamento_barrera_vertical": "consecuente de sesión completa (RTH_*_FUERTE) → expiración al cierre del RTH (16:00 US/Eastern)",
+        "estadisticas_is": {
+          "ocurrencias": 28,
+          "mean_ret": 0.009244,
+          "std_ret": 0.026314
+        }
+      },
+      "status": "APPROVED"
+    },
+    {
+      "rule_id": "R_B_008",
+      "modelo": "b",
+      "antecedente_secuencia": [
+        "model_b_macro_gex=GAMMA_NEGATIVA",
+        "model_b_rth_box_breakout=RUPTURA_ALCISTA"
+      ],
+      "consecuente": [
+        "RTH_ALCISTA_FUERTE"
+      ],
+      "ocurrencias": 28,
+      "soporte": 0.0586,
+      "confianza": 0.6786,
+      "win_rate_esperado": 0.8571,
+      "retorno_medio_trade": 0.009244,
+      "p_value_bruto_mc": 1e-05,
+      "p_value_fdr_bh": 9e-05,
+      "p_value_ttest_referencia": 0.060142,
+      "dictamen_comite": {
+        "verdict": "APPROVED",
+        "justificacion": "La confluencia tiene fundamento institucional: GAMMA_NEGATIVA describe un entorno donde los creadores de mercado de opciones están cortos de gamma y su cobertura dinámica es procíclica. Una RUPTURA_ALCISTA del rango previo dispara recompras de coberturas de puts y compras de delta en calls cortas, amplificando el movimiento al alza durante RTH. La confianza y win rate altos son consistentes con el mecanismo de 'gamma squeeze' y no con una simple anomalía estadística.",
+        "mecanismo": "Cobertura dinámica de dealers en GEX negativo: ante ruptura alcista, el delta de posiciones cortas de calls se vuelve más negativo, forzando compras de subyacente; además, los shorts de acciones cubren y los market makers pierden gamma, generando un circuito de retroalimentación que impulsa un RTH alcista fuerte.",
+        "riesgos": "Muestra pequeña (28 ocurrencias) y posible sobreajuste in-sample; el GEX puede revertir a positivo después del evento; falta de liquidez en la ruptura; riesgo de mean reversion intradía una vez que la cobertura gamma se agota; dependencia de régimen de volatilidad.",
+        "respuesta_cruda": "{\"verdict\":\"APPROVED\",\"justificacion\":\"La confluencia tiene fundamento institucional: GAMMA_NEGATIVA describe un entorno donde los creadores de mercado de opciones están cortos de gamma y su cobertura dinámica es procíclica. Una RUPTURA_ALCISTA del rango previo dispara recompras de coberturas de puts y compras de delta en calls cortas, amplificando el movimiento al alza durante RTH. La confianza y win rate altos son consistentes con el mecanismo de 'gamma squeeze' y no con una simple anomalía estadística.\",\"mecanismo\":\"Cobertura dinámica de dealers en GEX negativo: ante ruptura alcista, el delta de posiciones cortas de calls se vuelve más negativo, forzando compras de subyacente; además, los shorts de acciones cubren y los market makers pierden gamma, generando un circuito de retroalimentación que impulsa un RTH alcista fuerte.\",\"riesgos\":\"Muestra pequeña (28 ocurrencias) y posible sobreajuste in-sample; el GEX puede revertir a positivo después del evento; falta de liquidez en la ruptu"
+      },
+      "triple_barrera": {
+        "unidades": "retorno (fracción) y puntos del subyacente",
+        "entry": "apertura del bloque RTH (09:30-16:00 US/Eastern)",
+        "precio_referencia": 29374.68,
+        "stop_loss_ret": -0.002537,
+        "stop_loss_puntos": -74.53,
+        "metodo_stop": {
+          "fuente": "1.5 × ATR_RTH_M5",
+          "atr_rth_x": 1.5,
+          "atr_rth_ret": 0.001691,
+          "std_ret_is": 0.026314,
+          "stop_aplicado": "ATR RTH M5 estructural (sin std_IS)"
+        },
+        "take_profit_ret": 0.005074,
+        "take_profit_puntos": 149.06,
+        "metodo_tp": {
+          "multiplicador_stop": 2.0,
+          "payoff_real": 2.0
+        },
+        "vertical_mode": "SESSION_END",
+        "barrera_vertical_min": 390,
+        "fundamento_barrera_vertical": "consecuente de sesión completa (RTH_*_FUERTE) → expiración al cierre del RTH (16:00 US/Eastern)",
+        "estadisticas_is": {
+          "ocurrencias": 28,
+          "mean_ret": 0.009244,
+          "std_ret": 0.026314
+        }
+      },
+      "status": "APPROVED"
+    },
+    {
+      "rule_id": "R_C_020",
+      "modelo": "c",
+      "antecedente_secuencia": [
+        "model_c_macro_gex=GAMMA_NEGATIVA",
+        "model_c_rth_box_breakout=RUPTURA_ALCISTA"
+      ],
+      "consecuente": [
+        "RTH_ALCISTA_FUERTE"
+      ],
+      "ocurrencias": 28,
+      "soporte": 0.0586,
+      "confianza": 0.6786,
+      "win_rate_esperado": 0.8571,
+      "retorno_medio_trade": 0.009244,
+      "p_value_bruto_mc": 1e-05,
+      "p_value_fdr_bh": 0.00021,
+      "p_value_ttest_referencia": 0.060142,
+      "dictamen_comite": {
+        "verdict": "APPROVED",
+        "justificacion": "La confluencia de GAMMA_NEGATIVA y RUPTURA_ALCISTA posee justificación institucional real: un entorno de GEX negativo implica que los creadores de mercado de opciones están cortos gamma y, ante una ruptura alcista, su cobertura delta procíclica amplifica la subida. El patrón de box breakout actúa como catalizador de flujos de compra, y el consecuente RTH_ALCISTA_FUERTE es coherente con el comportamiento de dealers que compran futuros para mantenerse neutrales al delta. La alta significancia estadística y el win rate refuerzan que no es un artefacto puramente estadístico.",
+        "mecanismo": "Flujos de cobertura de volatilidad por gamma negativo: en una ruptura alcista, los dealers con gamma negativo deben comprar el subyacente a medida que el delta de sus calls cortas aumenta, generando compras pro-cíclicas en el RTH, amplificadas por stops de ruptura y barridos de liquidez.",
+        "riesgos": "Muestra limitada (28 ocurrencias), posible sobreajuste en la definición de box breakout, y dependencia crítica de que el régimen de GEX negativo persista durante la operación. Cambios en expiraciones de opciones, condiciones de liquidez o eventos macro pueden invalidar la relación.",
+        "respuesta_cruda": "{\n  \"verdict\": \"APPROVED\",\n  \"justificacion\": \"La confluencia de GAMMA_NEGATIVA y RUPTURA_ALCISTA posee justificación institucional real: un entorno de GEX negativo implica que los creadores de mercado de opciones están cortos gamma y, ante una ruptura alcista, su cobertura delta procíclica amplifica la subida. El patrón de box breakout actúa como catalizador de flujos de compra, y el consecuente RTH_ALCISTA_FUERTE es coherente con el comportamiento de dealers que compran futuros para mantenerse neutrales al delta. La alta significancia estadística y el win rate refuerzan que no es un artefacto puramente estadístico.\",\n  \"mecanismo\": \"Flujos de cobertura de volatilidad por gamma negativo: en una ruptura alcista, los dealers con gamma negativo deben comprar el subyacente a medida que el delta de sus calls cortas aumenta, generando compras pro-cíclicas en el RTH, amplificadas por stops de ruptura y barridos de liquidez.\",\n  \"riesgos\": \"Muestra limitada (28 ocurrencias), posible sobreajus"
+      },
+      "triple_barrera": {
+        "unidades": "retorno (fracción) y puntos del subyacente",
+        "entry": "apertura del bloque RTH (09:30-16:00 US/Eastern)",
+        "precio_referencia": 29374.68,
+        "stop_loss_ret": -0.002537,
+        "stop_loss_puntos": -74.53,
+        "metodo_stop": {
+          "fuente": "1.5 × ATR_RTH_M5",
+          "atr_rth_x": 1.5,
+          "atr_rth_ret": 0.001691,
+          "std_ret_is": 0.026314,
+          "stop_aplicado": "ATR RTH M5 estructural (sin std_IS)"
+        },
+        "take_profit_ret": 0.005074,
+        "take_profit_puntos": 149.06,
+        "metodo_tp": {
+          "multiplicador_stop": 2.0,
+          "payoff_real": 2.0
+        },
+        "vertical_mode": "SESSION_END",
+        "barrera_vertical_min": 390,
+        "fundamento_barrera_vertical": "consecuente de sesión completa (RTH_*_FUERTE) → expiración al cierre del RTH (16:00 US/Eastern)",
+        "estadisticas_is": {
+          "ocurrencias": 28,
+          "mean_ret": 0.009244,
+          "std_ret": 0.026314
+        }
+      },
+      "status": "APPROVED"
+    }
+  ]
+}
